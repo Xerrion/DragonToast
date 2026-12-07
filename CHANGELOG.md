@@ -11,6 +11,17 @@
 * Fix money toast rendering, mail-money notifications, and gold test commands after legacy currency API removal.
 * Restore mail-item tooltips and shift-click links by reading the correct item-link API return value.
 
+## 3.11.2 (2026-12-07)
+
+<!-- Release notes generated using configuration in .github/release.yml at master -->
+
+## What's Changed
+### ⚙️ Other Changes
+* ci: move PR labeler off pull_request_target by @Xerrion in https://github.com/Xerrion/DragonToast/pull/235
+
+
+**Full Changelog**: https://github.com/Xerrion/DragonToast/compare/3.11.1...3.11.2
+
 ## 3.11.1 (2026-12-02)
 
 <!-- Release notes generated using configuration in .github/release.yml at master -->
