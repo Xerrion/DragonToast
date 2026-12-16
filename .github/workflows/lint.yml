@@ -8,10 +8,12 @@ jobs:
   lint:
     uses: Xerrion/wow-workflows/.github/workflows/lint.yml@main
     with:
-      run-tests: false
+      run-tests: true
 
-  test:
-    name: Busted Tests
+  # The reusable test job does not initialize submodules, so the LibAnimate
+  # regressions are pending there. Run them here against the real library.
+  animation-tests:
+    name: Animation Tests (LibAnimate)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -21,6 +23,14 @@ jobs:
           persist-credentials: false
       - name: Initialize the pinned animation library
         run: git submodule update --init DragonToast/Libs/LibAnimate
+      - name: Check out shared test harness
+        uses: actions/checkout@v7
+        with:
+          repository: Xerrion/wow-workflows
+          ref: main
+          path: .wow-workflows
+          sparse-checkout: testing
+          persist-credentials: false
       - uses: leafo/gh-actions-lua@v13
         with:
           luaVersion: "5.1"
@@ -28,6 +38,7 @@ jobs:
       - run: luarocks install busted
       - name: Run tests
         env:
+          WOW_TESTING: ${{ github.workspace }}/.wow-workflows/testing
           # A missing submodule must fail here, not silently skip specs.
           DRAGONTOAST_REQUIRE_LIBANIMATE: "1"
-        run: busted --verbose
+        run: busted --verbose spec/ToastAnimations_spec.lua spec/TestToasts_spec.lua

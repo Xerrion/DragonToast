@@ -3,6 +3,8 @@
 -- Unit tests for slash command normalization
 -------------------------------------------------------------------------------
 
+require("spec.helper")
+
 local function LoadSlashCommands(namespace)
     local chunk, err = loadfile("DragonToast/Core/SlashCommands.lua")
     if not chunk then

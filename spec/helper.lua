@@ -1,39 +1,64 @@
 -------------------------------------------------------------------------------
--- wow_mock.lua
--- Lightweight WoW API mock for busted unit tests
+-- spec/helper.lua
+-- Shared busted fixture for DragonToast specs.
+--
+-- Points package.path at the shared WoW test harness (wow-workflows/testing),
+-- installs its WoW API mock and secret-value wrappers, then adds the WoW API
+-- that DragonToast needs and the harness does not provide.
+--
+-- Require this module at the top of every spec, before any addon file loads:
+-- the secret wrappers replace ipairs/pairs/next/... and must be in place
+-- before addon code caches those globals.
+--
+-- The returned table falls back to the shared mock, so specs use
+-- mock.SetTime, mock.SetInCombat, ... next to the DragonToast helpers.
 -------------------------------------------------------------------------------
 
-local M = {}
+local testingRoot = os.getenv("WOW_TESTING") or "../wow-workflows/testing"
+package.path = testingRoot .. "/?.lua;" .. package.path
+
+local wow = require("wow_mock")
+wow.install()
+
+local M = setmetatable({}, { __index = wow })
+
+local function noop() end
 
 -------------------------------------------------------------------------------
--- Mock time (controllable clock)
+-- DragonToast state controlled by specs
 -------------------------------------------------------------------------------
 
-local mockTime = 0
-
-function M.SetTime(t)
-    mockTime = t
+local function ResetState()
+    M._money = 0          -- GetMoney()
+    M._factionRows = {}   -- GetNumFactions() / GetFactionInfo(index)
+    M._suppressed = false -- ns.MessageBridge.IsSuppressed()
 end
 
--- luacheck: push ignore 121 122
+ResetState()
 
 -------------------------------------------------------------------------------
--- Core WoW API mocks
+-- WoW API the shared harness does not provide
 -------------------------------------------------------------------------------
 
-function GetTime()
-    return mockTime
+-- The ToastManager anchor frame also calls these frame methods.
+local region = { SetAllPoints = noop, SetColorTexture = noop, SetPoint = noop, SetText = noop }
+local function CreateRegion() return region end
+
+local sharedCreateFrame = CreateFrame
+function CreateFrame(...)
+    local frame = sharedCreateFrame(...)
+    frame.SetMovable = noop
+    frame.SetClampedToScreen = noop
+    frame.SetFrameStrata = noop
+    frame.EnableMouse = noop
+    frame.CreateTexture = CreateRegion
+    frame.CreateFontString = CreateRegion
+    return frame
 end
 
-function InCombatLockdown()
-    return M._inCombat or false
-end
+UIParent = CreateFrame("Frame")
 
-function PlaySoundFile() end
-
-function UnitName()
-    return "TestPlayer"
-end
+PlaySoundFile = noop
 
 C_CurrencyInfo = {
     GetCoinTextureString = function(copper)
@@ -42,126 +67,24 @@ C_CurrencyInfo = {
 }
 
 function GetMoney()
-    return M._money or 0
+    return M._money
 end
 
 function GetNumFactions()
-    return #(M._factionRows or {})
+    return #M._factionRows
 end
 
 function GetFactionInfo(index)
-    local row = (M._factionRows or {})[index]
+    local row = M._factionRows[index]
     if not row then return nil end
     return row.name, nil, nil, nil, nil, row.barValue, nil, nil, row.isHeader,
         nil, nil, nil, nil, row.factionID
 end
 
--------------------------------------------------------------------------------
--- Frame mock
--------------------------------------------------------------------------------
-
-local function CreateMockFrame()
-    local frame = {
-        _points = {},
-        _shown = false,
-        _size = { w = 0, h = 0 },
-        _scripts = {},
-        lootData = nil,
-    }
-
-    function frame:SetPoint(point, relativeTo, relativePoint, x, y)
-        self._points = { point = point, relativeTo = relativeTo, relativePoint = relativePoint, x = x, y = y }
-    end
-
-    function frame:ClearAllPoints()
-        self._points = {}
-    end
-
-    function frame:GetPoint()
-        local p = self._points
-        return p.point, p.relativeTo, p.relativePoint, p.x or 0, p.y or 0
-    end
-
-    function frame:Show()
-        self._shown = true
-    end
-
-    function frame:Hide()
-        self._shown = false
-    end
-
-    function frame:IsShown()
-        return self._shown
-    end
-
-    function frame:SetSize(w, h)
-        self._size = { w = w, h = h }
-    end
-
-    function frame:GetWidth()
-        return self._size.w
-    end
-
-    function frame:GetHeight()
-        return self._size.h
-    end
-
-    function frame.SetMovable(_) end
-    function frame.SetClampedToScreen(_) end
-    function frame.EnableMouse(_) end
-    function frame.StartMoving(_) end
-    function frame.StopMovingOrSizing(_) end
-    function frame.SetFrameStrata(_) end
-
-    function frame.CreateTexture(_)
-        return {
-            SetAllPoints = function() end,
-            SetColorTexture = function() end,
-        }
-    end
-
-    function frame.CreateFontString(_)
-        return {
-            SetPoint = function() end,
-            SetText = function() end,
-        }
-    end
-
-    function frame:SetScript(event, handler)
-        self._scripts[event] = handler
-    end
-
-    return frame
-end
-
-function CreateFrame()
-    return CreateMockFrame()
-end
-
-UIParent = CreateMockFrame()
-
--------------------------------------------------------------------------------
--- LibStub mock
--------------------------------------------------------------------------------
-
+-- Every library resolves to a LibSharedMedia stand-in without media.
 function LibStub()
-    return {
-        Fetch = function() return nil end,
-    }
+    return { Fetch = noop }
 end
-
--------------------------------------------------------------------------------
--- Lua globals WoW adds
--------------------------------------------------------------------------------
-
-function wipe(t)
-    for k in pairs(t) do
-        t[k] = nil
-    end
-    return t
-end
-
--- luacheck: pop
 
 -------------------------------------------------------------------------------
 -- Namespace builder
@@ -179,8 +102,8 @@ function M.CreateNamespace()
     ns.COLOR_RESET = "|r"
 
     -- Utility functions
-    function ns.Print() end
-    function ns.DebugPrint() end
+    ns.Print = noop
+    ns.DebugPrint = noop
     function ns.FormatNumber(num)
         if num >= 1000000 then
             return string.format("%.1fM", num / 1000000)
@@ -198,7 +121,7 @@ function M.CreateNamespace()
     -- Mock ToastFrame
     ns.ToastFrame = {
         Acquire = function()
-            return CreateMockFrame()
+            return CreateFrame("Button")
         end,
         Populate = function(frame, lootData)
             frame.lootData = lootData
@@ -210,8 +133,8 @@ function M.CreateNamespace()
 
     -- Mock ToastAnimations
     ns.ToastAnimations = {
-        PlayLifecycle = function() end,
-        UpdateLifecycle = function() end,
+        PlayLifecycle = noop,
+        UpdateLifecycle = noop,
         SetPosition = function(frame, point, relativeTo, relativePoint, x, y)
             frame:SetPoint(point, relativeTo, relativePoint, x, y)
             frame._anchorY, frame._targetY = y, y
@@ -222,15 +145,15 @@ function M.CreateNamespace()
             frame._anchorY, frame._targetY = y, y
             return 0
         end,
-        StopSlide = function() end,
+        StopSlide = noop,
         GetSlideRemaining = function() return 0 end,
-        StopAll = function() end,
-        Dismiss = function() end,
+        StopAll = noop,
+        Dismiss = noop,
     }
 
     -- Mock MessageBridge
     ns.MessageBridge = {
-        IsSuppressed = function() return M._suppressed or false end,
+        IsSuppressed = function() return M._suppressed end,
     }
 
     -- Mock HonorListener
@@ -302,9 +225,9 @@ function M.CreateNamespace()
             if func then func() end
             return {}
         end,
-        CancelTimer = function() end,
-        RegisterEvent = function() end,
-        UnregisterEvent = function() end,
+        CancelTimer = noop,
+        RegisterEvent = noop,
+        UnregisterEvent = noop,
     }
 
     -- Mock AceLocale (identity passthrough: L["key"] returns "key")
@@ -330,22 +253,11 @@ end
 -- Module loader
 -------------------------------------------------------------------------------
 
+-- Load ToastManager and its QueueUtils dependency as the client does:
+-- chunk(ADDON_NAME, ns).
 function M.LoadToastManager(ns)
-    -- Load QueueUtils dependency first
-    local queuePath = "DragonToast/Core/QueueUtils.lua"
-    local queueChunk, queueErr = loadfile(queuePath)
-    if not queueChunk then
-        error("Failed to load " .. queuePath .. ": " .. (queueErr or "unknown error"))
-    end
-    queueChunk("DragonToast", ns)
-
-    local path = "DragonToast/Display/ToastManager.lua"
-    local chunk, err = loadfile(path)
-    if not chunk then
-        error("Failed to load " .. path .. ": " .. (err or "unknown error"))
-    end
-    -- Call with the addon name and namespace as varargs
-    chunk("DragonToast", ns)
+    assert(loadfile("DragonToast/Core/QueueUtils.lua"))("DragonToast", ns)
+    assert(loadfile("DragonToast/Display/ToastManager.lua"))("DragonToast", ns)
     return ns.ToastManager
 end
 
@@ -353,14 +265,12 @@ end
 -- Reset helpers
 -------------------------------------------------------------------------------
 
+-- Reset the shared mock (clock, combat, frames, ...), the DragonToast state
+-- and the toasts held by ns.ToastManager.
 function M.Reset(ns)
-    mockTime = 0
-    M._inCombat = false
-    M._suppressed = false
-    M._money = 0
-    M._factionRows = {}
+    wow.reset()
+    ResetState()
 
-    -- Clear active toasts
     local t = ns.ToastManager._test
     if t then
         wipe(t.activeToasts)

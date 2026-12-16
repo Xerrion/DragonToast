@@ -3,7 +3,7 @@
 -- Unit tests for mail collection hooks and deferred toast metadata
 -------------------------------------------------------------------------------
 
-local mock = require("spec.wow_mock")
+local mock = require("spec.helper")
 
 local ITEM_ID = 12345
 local ITEM_NAME = "Amani Training Dummy"

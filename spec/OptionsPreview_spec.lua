@@ -1,3 +1,5 @@
+require("spec.helper")
+
 local function loadOptions(file, ns)
     assert(loadfile("DragonToast_Options/" .. file))("DragonToast_Options", ns)
 end
@@ -5,15 +7,25 @@ end
 local function frame()
     local result = { _scripts = {}, _height = 24 }
     function result:SetPoint() end
+
     function result:SetFont() end
+
     function result:SetTextColor() end
+
     function result:EnableMouse() end
+
     function result:SetText(value) self.text = value end
+
     function result:SetDisabled(value) self.disabled = value end
+
     function result:SetHeight(value) self._height = value end
+
     function result:GetHeight() return self._height end
+
     function result:SetScript(event, callback) self._scripts[event] = callback end
+
     function result:CreateFontString() return frame() end
+
     return result
 end
 
@@ -39,30 +51,41 @@ describe("Options live preview", function()
         local L = setmetatable({}, { __index = function(_, key) return key end })
         dt = {
             L = L,
-            Addon = { db = {
-                profile = { appearance = {} },
-                RegisterCallback = function(_, event, callback) callbacks[event] = callback end,
-            } },
-            ToastManager = { UpdateLayout = function() end },
-            ToastFrame = { CreatePreview = function()
-                return {
-                    Refresh = function(_, sample) previewCalls[#previewCalls + 1] = sample end,
-                    OnHide = function() previewCalls.hidden = true end,
+            Addon = {
+                db = {
+                    profile = { appearance = {} },
+                    RegisterCallback = function(_, event, callback) callbacks[event] = callback end,
                 }
-            end },
+            },
+            ToastManager = { UpdateLayout = function() end },
+            ToastFrame = {
+                CreatePreview = function()
+                    return {
+                        Refresh = function(_, sample) previewCalls[#previewCalls + 1] = sample end,
+                        OnHide = function() previewCalls.hidden = true end,
+                    }
+                end
+            },
         }
         dw = {
             On = function() end,
             Widgets = {},
             WidgetConstants = {
-                FONT_PATH = "font", FONT_SIZE = 12, FONT_SIZE_SMALL = 11,
-                TEXT_COLOR = { 1, 1, 1 }, GRAY_COLOR = { 0.6, 0.6, 0.6 },
+                FONT_PATH = "font",
+                FONT_SIZE = 12,
+                FONT_SIZE_SMALL = 11,
+                TEXT_COLOR = { 1, 1, 1 },
+                GRAY_COLOR = { 0.6, 0.6, 0.6 },
             },
             LayoutConstants = {
-                PADDING_TOP = -10, PADDING_BOTTOM = 20,
-                SECTION_PADDING_TOP = 8, SECTION_PADDING_BOTTOM = 12,
-                SPACING_BETWEEN_WIDGETS = 6, SPACING_BETWEEN_SECTIONS = 16,
-                AnchorWidget = anchor, AnchorSection = anchor,
+                PADDING_TOP = -10,
+                PADDING_BOTTOM = 20,
+                SECTION_PADDING_TOP = 8,
+                SECTION_PADDING_BOTTOM = 12,
+                SPACING_BETWEEN_WIDGETS = 6,
+                SPACING_BETWEEN_SECTIONS = 16,
+                AnchorWidget = anchor,
+                AnchorSection = anchor,
                 NotifyAppearanceChange = function() appearanceChanges = appearanceChanges + 1 end,
             },
         }
@@ -73,6 +96,7 @@ describe("Options live preview", function()
             function section:SetContentHeight(height)
                 self:SetHeight(height)
             end
+
             return section
         end
         for _, kind in ipairs({
@@ -85,9 +109,11 @@ describe("Options live preview", function()
                 function widget:GetValue()
                     return type(opts) == "table" and opts.get and opts.get() or self.value
                 end
+
                 function widget:Refresh()
                     if type(opts) == "table" and opts.get then self.value = opts.get() end
                 end
+
                 controls[#controls + 1] = widget
                 return widget
             end
@@ -97,7 +123,9 @@ describe("Options live preview", function()
             assert.is_function(callbacks.OnProfileChanged)
             assert.is_function(callbacks.OnProfileReset)
             return {
-                Open = function() end, Close = function() end, Toggle = function() end,
+                Open = function() end,
+                Close = function() end,
+                Toggle = function() end,
                 RefreshVisibleWidgets = function() refreshCount = refreshCount + 1 end,
                 RefreshPreview = function() end,
             }
@@ -234,14 +262,23 @@ describe("Options live preview", function()
 
     it("keeps moved content, size, and queue settings bound to their original profile keys", function()
         dt.Addon.db.profile = {
-            display = { showIcon = true, showItemLevel = true, showItemType = true, showQuantity = true,
-                showItemCount = false, showLooter = true, goldFormat = "icons", queueStagger = 0.1 },
-            appearance = { iconSize = 36 }, animation = { enableAnimations = true, attentionAnimation = "none" },
+            display = {
+                showIcon = true,
+                showItemLevel = true,
+                showItemType = true,
+                showQuantity = true,
+                showItemCount = false,
+                showLooter = true,
+                goldFormat = "icons",
+                queueStagger = 0.1
+            },
+            appearance = { iconSize = 36 },
+            animation = { enableAnimations = true, attentionAnimation = "none" },
         }
         local contentTab = buildTab("Content")
         assert.are.equal(3, contentTab.order)
         for _, entry in ipairs({
-            { "Show Icon", "showIcon" }, { "Show Item Level", "showItemLevel" },
+            { "Show Icon",      "showIcon" }, { "Show Item Level", "showItemLevel" },
             { "Show Item Type", "showItemType" }, { "Show Quantity", "showQuantity" },
             { "Show Item Count", "showItemCount" }, { "Show Looter", "showLooter" },
         }) do
@@ -329,8 +366,12 @@ describe("Options live preview", function()
 
         -- AceDB replaces profile tables; existing controls must read the new one.
         dt.Addon.db.profile = {
-            appearance = { qualityBorder = true, qualityGlow = false, borderAlpha = 0.65,
-                backgroundColor = { r = 0, g = 0, b = 0 } },
+            appearance = {
+                qualityBorder = true,
+                qualityGlow = false,
+                borderAlpha = 0.65,
+                backgroundColor = { r = 0, g = 0, b = 0 }
+            },
             elvui = { useSkin = true },
         }
         detected = true
@@ -393,5 +434,4 @@ describe("Options live preview", function()
             end
         end
     end)
-
 end)

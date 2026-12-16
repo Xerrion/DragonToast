@@ -5,7 +5,7 @@
 -- Supported versions: TBC Anniversary, Retail, MoP Classic
 -------------------------------------------------------------------------------
 
-local mock = require("spec.wow_mock")
+local mock = require("spec.helper")
 
 -------------------------------------------------------------------------------
 -- Extended frame mock

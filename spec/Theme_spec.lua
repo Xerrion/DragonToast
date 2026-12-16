@@ -1,3 +1,5 @@
+require("spec.helper")
+
 local function loadModule(path, ns)
     assert(loadfile(path))("DragonToast", ns)
 end
@@ -27,10 +29,12 @@ describe("Modern toast theme", function()
     local function registerMedia()
         local registered = {}
         rawset(_G, "LibStub", function()
-            return { Register = function(_, kind, name, path, mask)
-                registered[kind] = registered[kind] or {}
-                registered[kind][name] = { path = path, mask = mask }
-            end }
+            return {
+                Register = function(_, kind, name, path, mask)
+                    registered[kind] = registered[kind] or {}
+                    registered[kind][name] = { path = path, mask = mask }
+                end
+            }
         end)
         loadModule("DragonToast/Core/Media.lua", {})
         return registered
@@ -65,7 +69,8 @@ describe("Modern toast theme", function()
     local function loadPresets(profile)
         local refreshes = 0
         local ns = {
-            L = L, Addon = { db = { profile = profile } },
+            L = L,
+            Addon = { db = { profile = profile } },
             ToastManager = { UpdateLayout = function() refreshes = refreshes + 1 end },
         }
         rawset(_G, "LibStub", function() return { GetLocale = function() return L end } end)
@@ -76,16 +81,27 @@ describe("Modern toast theme", function()
     it("provides modern defaults without migrating explicitly customized saved values", function()
         local profile = {
             schemaVersion = 11,
-            appearance = { fontFace = "Custom font", fontOutline = "OUTLINE", backgroundAlpha = 0.4,
-                backgroundColor = { r = 0.1, g = 0.2, b = 0.3 }, qualityBorder = true,
-                qualityGlow = true, borderColor = { r = 0.8, g = 0.2, b = 0.1 }, borderAlpha = 0 },
+            appearance = {
+                fontFace = "Custom font",
+                fontOutline = "OUTLINE",
+                backgroundAlpha = 0.4,
+                backgroundColor = { r = 0.1, g = 0.2, b = 0.3 },
+                qualityBorder = true,
+                qualityGlow = true,
+                borderColor = { r = 0.8, g = 0.2, b = 0.1 },
+                borderAlpha = 0
+            },
             display = { toastWidth = 475, anchorPoint = "CENTER", anchorX = 45, anchorY = -70 },
-            filters = { minQuality = 3 }, animation = { holdDuration = 9 }, elvui = { useSkin = true },
+            filters = { minQuality = 3 },
+            animation = { holdDuration = 9 },
+            elvui = { useSkin = true },
         }
         local original, defaults = copy(profile)
         local db = { profile = profile, RegisterCallback = function() end }
         rawset(_G, "LibStub", function()
-            return { New = function(_, _, values) defaults = values; return db end }
+            return { New = function(_, _, values)
+                defaults = values; return db
+            end }
         end)
         local ns = {}
         loadModule("DragonToast/Core/Config.lua", ns)
@@ -106,11 +122,25 @@ describe("Modern toast theme", function()
 
     it("applies Modern explicitly without changing layout, behavior, or ElvUI preference", function()
         local profile = {
-            appearance = { iconSize = 52, fontSize = 19, secondaryFontSize = 13,
-                borderSize = 9, backgroundColor = {}, borderColor = {} },
-            display = { toastWidth = 490, toastHeight = 70, textPaddingV = 12,
-                anchorPoint = "TOP", anchorX = -22, anchorY = -55 },
-            filters = { showGold = false }, animation = { holdDuration = 12 }, elvui = { useSkin = true },
+            appearance = {
+                iconSize = 52,
+                fontSize = 19,
+                secondaryFontSize = 13,
+                borderSize = 9,
+                backgroundColor = {},
+                borderColor = {}
+            },
+            display = {
+                toastWidth = 490,
+                toastHeight = 70,
+                textPaddingV = 12,
+                anchorPoint = "TOP",
+                anchorX = -22,
+                anchorY = -55
+            },
+            filters = { showGold = false },
+            animation = { holdDuration = 12 },
+            elvui = { useSkin = true },
         }
         local oldDisplay, oldFilters = copy(profile.display), copy(profile.filters)
         local oldAnimation = copy(profile.animation)
@@ -141,25 +171,41 @@ describe("Modern toast theme", function()
     it("labels unmatched settings Custom instead of presenting them as Modern", function()
         local dt = loadPresets({ appearance = { fontFace = "My font" }, elvui = { useSkin = false } })
         local controls = {}
-        local W = setmetatable({}, { __index = function()
-            return function(_, options)
-                local control = { options = options, GetHeight = function() return 24 end,
-                    SetDisabled = function() end }
-                controls[#controls + 1] = control
-                return control
+        local W = setmetatable({}, {
+            __index = function()
+                return function(_, options)
+                    local control = {
+                        options = options,
+                        GetHeight = function() return 24 end,
+                        SetDisabled = function() end
+                    }
+                    controls[#controls + 1] = control
+                    return control
+                end
             end
-        end })
+        })
         function W.CreateSection()
             return { content = {}, SetContentHeight = function() end }
         end
+
         local function anchor(_, _, yOffset) return yOffset end
         local ns = {
-            dtns = dt, Tabs = {}, L = L,
-            DW = { Widgets = W, LayoutConstants = {
-                AnchorWidget = anchor, AnchorSection = anchor,
-                PADDING_TOP = 0, PADDING_BOTTOM = 0, SECTION_PADDING_TOP = 0, SECTION_PADDING_BOTTOM = 0,
-                SPACING_BETWEEN_WIDGETS = 0, SPACING_BETWEEN_SECTIONS = 0,
-            } },
+            dtns = dt,
+            Tabs = {},
+            L = L,
+            DW = {
+                Widgets = W,
+                LayoutConstants = {
+                    AnchorWidget = anchor,
+                    AnchorSection = anchor,
+                    PADDING_TOP = 0,
+                    PADDING_BOTTOM = 0,
+                    SECTION_PADDING_TOP = 0,
+                    SECTION_PADDING_BOTTOM = 0,
+                    SPACING_BETWEEN_WIDGETS = 0,
+                    SPACING_BETWEEN_SECTIONS = 0,
+                }
+            },
         }
         loadModule("DragonToast_Options/Tabs/AppearanceTab.lua", ns)
         ns.Tabs[1].createFunc({ SetHeight = function() end })

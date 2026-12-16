@@ -3,7 +3,7 @@
 -- Unit tests for reputation snapshots, parsing, and listener lifecycle
 -------------------------------------------------------------------------------
 
-local mock = require("spec.wow_mock")
+local mock = require("spec.helper")
 
 local function LoadListener()
     local ns = mock.CreateNamespace()
