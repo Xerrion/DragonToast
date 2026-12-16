@@ -137,9 +137,9 @@ files["DragonToast_Options/"] = {
 files["spec/**"] = {
     std = "+busted",
     globals = {
-        -- WoW API mocks (set as globals in wow_mock.lua)
-        "GetTime", "GetMoney", "InCombatLockdown", "PlaySoundFile", "UnitName",
-        "C_CurrencyInfo", "GetNumFactions", "GetFactionInfo", "CreateFrame", "UIParent", "LibStub", "wipe",
+        -- WoW API the shared harness does not provide (set in spec/helper.lua)
+        "CreateFrame", "UIParent", "PlaySoundFile", "C_CurrencyInfo",
+        "GetMoney", "GetNumFactions", "GetFactionInfo", "LibStub",
 
         -- WoW money globals (set in ListenerUtils_spec.lua)
         "GOLD_AMOUNT", "SILVER_AMOUNT", "COPPER_AMOUNT",

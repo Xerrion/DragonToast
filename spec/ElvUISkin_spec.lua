@@ -1,17 +1,26 @@
+require("spec.helper")
+
 describe("ElvUI toast appearance integration", function()
     local savedElvUI, ns
 
     before_each(function()
         savedElvUI = rawget(_G, "ElvUI")
-        rawset(_G, "ElvUI", { { media = {
-            normFont = "ElvUI font", bordercolor = { 0.15, 0.25, 0.35, 0.9 },
-        } } })
+        rawset(_G, "ElvUI", { {
+            media = {
+                normFont = "ElvUI font", bordercolor = { 0.15, 0.25, 0.35, 0.9 },
+            }
+        } })
         ns = {
-            ElvUISkin = {}, DebugPrint = function() end,
-            Addon = { db = { profile = {
-                elvui = { useSkin = true },
-                appearance = { qualityBorder = false, fontSize = 17, secondaryFontSize = 13, fontOutline = "" },
-            } } },
+            ElvUISkin = {},
+            DebugPrint = function() end,
+            Addon = {
+                db = {
+                    profile = {
+                        elvui = { useSkin = true },
+                        appearance = { qualityBorder = false, fontSize = 17, secondaryFontSize = 13, fontOutline = "" },
+                    }
+                }
+            },
         }
         assert(loadfile("DragonToast/Display/ElvUISkin.lua"))("DragonToast", ns)
         ns.ElvUISkin.Apply()

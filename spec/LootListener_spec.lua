@@ -3,7 +3,8 @@
 -- Unit tests for shared loot parsing and client adapters
 -------------------------------------------------------------------------------
 
-local mock = require("spec.wow_mock")
+local mock = require("spec.helper")
+local S = require("secrets")
 
 local ITEM_LINK = "|cffffffff|Hitem:12345::::::::|h[Amani Training Dummy]|h|r"
 local ITEM_NAME = "Amani Training Dummy"
@@ -253,6 +254,23 @@ describe("LootListenerShared loot parsing", function()
         assert.equal(ITEM_LINK, lootData.itemLink)
         assert.equal(ITEM_NAME, lootData.itemName)
         assert.equal(1, lootData.quantity)
+    end)
+
+    it("reports a secret loot message that passes the string type check", function()
+        -- Retail secret strings report type "string", so only the pcall around
+        -- the parser keeps the event dispatcher alive.
+        local reported = {}
+        rawset(_G, "geterrorhandler", function()
+            return function(message) reported[#reported + 1] = message end
+        end)
+        local harness = CreateDefaultHarness()
+
+        harness.chatLoot(nil, S.new("You receive loot: " .. ITEM_LINK))
+
+        assert.equal(0, #harness.queuedToasts)
+        assert.equal(1, #reported)
+        assert.matches("ParseLootMessage failed", reported[1], 1, true)
+        assert.matches("secret", reported[1], 1, true)
     end)
 end)
 
