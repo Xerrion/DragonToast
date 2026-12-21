@@ -11,6 +11,17 @@
 * Fix money toast rendering, mail-money notifications, and gold test commands after legacy currency API removal.
 * Restore mail-item tooltips and shift-click links by reading the correct item-link API return value.
 
+## 3.11.3 (2026-12-21)
+
+<!-- Release notes generated using configuration in .github/release.yml at master -->
+
+## What's Changed
+### 🚜 Refactor
+* test: migrate specs to the shared wow-workflows harness by @Xerrion in https://github.com/Xerrion/DragonToast/pull/237
+
+
+**Full Changelog**: https://github.com/Xerrion/DragonToast/compare/3.11.2...3.11.3
+
 ## 3.11.2 (2026-12-07)
 
 <!-- Release notes generated using configuration in .github/release.yml at master -->
