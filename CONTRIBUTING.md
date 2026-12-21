@@ -130,6 +130,12 @@ git submodule update --init DragonToast/Libs/LibAnimate
 busted --verbose
 ```
 
+The specs use the shared WoW test harness in [wow-workflows/testing](https://github.com/Xerrion/wow-workflows/tree/main/testing). By default they load it from a `wow-workflows` checkout next to this repository (`../wow-workflows/testing`). To use another location, set `WOW_TESTING`:
+
+```bash
+WOW_TESTING=/path/to/wow-workflows/testing busted --verbose
+```
+
 The animation integration suite uses the pinned LibAnimate dependency, real toast frames and lifecycle code, and a deterministic clock. It checks intermediate positions during bursts, hover, exits, and frame reuse. The harness mocks WoW rendering and APIs, so also test the final appearance and mouse interaction in-game:
 
 | Command        | Description                                           |

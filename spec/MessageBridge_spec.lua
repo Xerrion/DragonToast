@@ -3,7 +3,7 @@
 -- Unit tests for cross-addon toast payload validation
 -------------------------------------------------------------------------------
 
-local mock = require("spec.wow_mock")
+local mock = require("spec.helper")
 
 local function LoadMessageBridge(ns)
     local chunk, err = loadfile("DragonToast/Listeners/MessageBridge.lua")

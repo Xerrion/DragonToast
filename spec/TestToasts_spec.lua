@@ -5,6 +5,7 @@
 -- Supported versions: TBC Anniversary, Retail, MoP Classic
 -------------------------------------------------------------------------------
 
+require("spec.helper")
 local Harness = require("spec.animation_harness")
 
 if not Harness.IsAvailable() then

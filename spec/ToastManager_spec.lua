@@ -3,7 +3,7 @@
 -- Unit tests for ToastManager stacking, queue, and dedup logic
 -------------------------------------------------------------------------------
 
-local mock = require("spec.wow_mock")
+local mock = require("spec.helper")
 
 -- Load the module under test
 local ns = mock.CreateNamespace()
@@ -629,12 +629,12 @@ describe("ToastManager", function()
 
         it("defers to combatQueue during combat", function()
             ns.Addon.db.profile.combat.deferInCombat = true
-            mock._inCombat = true
+            mock.SetInCombat(true)
             TM.QueueToast(makeItemData())
             assert.equal(0, #T.activeToasts)
             assert.equal(1, T.QueueSize(T.combatQueue))
             ns.Addon.db.profile.combat.deferInCombat = false
-            mock._inCombat = false
+            mock.SetInCombat(false)
         end)
 
         it("skips when suppressed for normal items", function()

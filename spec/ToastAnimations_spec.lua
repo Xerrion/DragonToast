@@ -5,6 +5,7 @@
 -- Supported versions: TBC Anniversary, Retail, MoP Classic
 -------------------------------------------------------------------------------
 
+require("spec.helper")
 local Harness = require("spec.animation_harness")
 local EPSILON = 0.001
 
@@ -67,7 +68,9 @@ describe("Toast animation integration", function()
     end
 
     after_each(function()
-        if h then h:Restore(); h = nil end
+        if h then
+            h:Restore(); h = nil
+        end
     end)
 
     for _, direction in ipairs({ "UP", "DOWN" }) do
@@ -113,10 +116,15 @@ describe("Toast animation integration", function()
 
     for _, attention in ipairs({ "pulse", "flash", "bounce" }) do
         it("moves the layout while " .. attention .. " attention continues", function()
-            Start({ animation = {
-                entranceDuration = 0.1, holdDuration = 20, attentionAnimation = attention,
-                attentionDelay = 0, attentionRepeatCount = 1,
-            } })
+            Start({
+                animation = {
+                    entranceDuration = 0.1,
+                    holdDuration = 20,
+                    attentionAnimation = attention,
+                    attentionDelay = 0,
+                    attentionRepeatCount = 1,
+                }
+            })
             local first = h:Queue(1)
             h:Advance(0.4)
             assert.equal("attention", first._phase)

@@ -3,6 +3,8 @@
 -- Unit tests for capture-order parsing helpers
 -------------------------------------------------------------------------------
 
+require("spec.helper")
+
 local function LoadListenerUtils()
     -- luacheck: push ignore 121
     GOLD_AMOUNT = "%dg"
